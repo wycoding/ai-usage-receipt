@@ -1,0 +1,15 @@
+# Local data and build artifacts
+/output/
+/dist/
+/.build/
+/ai-usage-receipt
+/ai-usage-receipt.exe
+.env
+.env.local
+__pycache__/
+*.py[cod]
+.DS_Store
+.venv/
+node_modules/
+.env.*
+!.env.example

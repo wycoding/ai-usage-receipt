@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-label="AI 消费小票">
+  <rect x="1" y="1" width="78" height="78" rx="19" fill="#d94725"/>
+  <path fill="#fff9ea" d="M16 15Q16 11 20 11H60Q64 11 64 15V69L58 64L52 69L46 64L40 69L34 64L28 69L22 64L16 69Z"/>
+  <path fill="#c83c1e" fill-rule="evenodd" d="M20 44L28.5 19H36.5L45 44H38L36.7 39H28.3L27 44ZM29.8 33.7H35.2L32.5 24.6ZM47 19H59V24H56.2V39H59V44H47V39H49.8V24H47Z"/>
+  <path stroke="#d94725" stroke-width="3.5" d="M22 50H58M22 57H42M49 57H58"/>
+</svg>

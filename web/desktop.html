@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>AI 消费小票</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--red:#c83f27;--ink:#272622;--gray:#736f68;--line:#e5e1da}
+body{margin:0;color:var(--ink);background:#fbfaf7;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{border:none;background:none;padding:0;display:flex;align-items:center;justify-content:center;gap:7px}
+button:hover{filter:brightness(.94);color:var(--red)}
+button:disabled{opacity:.5;cursor:wait}
+input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #cf5836;outline-offset:3px}
+[hidden]{display:none!important}
+#side{position:fixed;left:0;top:0;bottom:0;width:356px;z-index:1;background:#fcfbf8;overflow:auto;display:flex;flex-direction:column;box-shadow:2px 0 8px #4f453a0d}
+header{display:flex;align-items:center;padding:28px 26px 23px;gap:12px}
+header>svg{width:42px;height:42px;flex-shrink:0}
+h1{font-size:22px;font-weight:750;letter-spacing:1px;line-height:1.25}
+header small{font:10px Menlo,Consolas,monospace;letter-spacing:1.65px;color:var(--gray)}
+#fresh{margin-left:auto;font-size:13px;color:#58554e;border:1px solid var(--line);border-radius:9px;height:33px;padding:0 10px;background:white}
+#panel{padding:0 26px 18px}
+#summary{display:flex;align-items:center;justify-content:space-between;padding:15px 0;border-block:1px dashed #d8d2c9;color:var(--gray);font-size:13px}
+#summary>span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#4c8676;margin-right:7px;vertical-align:2px}
+#details{font-weight:550;color:var(--ink)}
+h2{font-size:14px;margin:20px 0 10px;font-weight:650}
+.row{display:flex;align-items:center;gap:8px}
+#recent,#month,.field{border:1px solid #ddd9d2;border-radius:10px;height:40px;min-width:0;padding:0 12px;background:white}
+#recent{flex:1;white-space:nowrap}#month{flex:1.5}
+.active,#recent.active,#month.active{border-color:var(--ink);background:#2d2b28;color:#fff}
+#looks,#sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+#looks button,#sizes button{flex-direction:column;font-size:12px;border:1px solid var(--line);border-radius:10px;padding:10px 0 7px;background:white;gap:6px;min-width:0;position:relative}
+#looks button[aria-pressed=true],#sizes button[aria-pressed=true]{background:#fff5ef;box-shadow:inset 0 0 0 .6px var(--red);color:var(--red);border-color:var(--red);font-weight:bold}
+#looks i{display:block;height:47px;width:35px;background:#f3efe4;color:#322e2b;font:bold normal 15px/32px Menlo,monospace;clip-path:polygon(0 0,100% 0,100% 100%,90% 93%,80% 100%,70% 93%,60% 100%,50% 93%,40% 100%,30% 93%,20% 100%,10% 93%,0 100%);position:relative}
+#looks i:before,#looks i:after{content:"";position:absolute;left:6px;right:6px;top:26px;height:2px;background:currentColor;opacity:.6}
+#looks i:after{top:32px;right:14px}
+#looks button[data-id=mart] i{background:linear-gradient(#12634e 11%,#d95528 11% 18%,#e2efde 18%);color:#124e40;line-height:36px}
+#looks button[data-id=market] i{background:#fee5a4;color:#b42e27;border-top:4px dotted;line-height:31px}
+#looks button[data-id=retro] i{background:#e2c18d;color:#993f27;box-shadow:inset 0 0 0 4px #f7e1b3,inset 0 0 0 5px currentColor}
+#sizes button{padding:10px 0 8px;gap:3px;font-size:13px}
+#sizes b{height:26px;display:grid;place-items:center}
+#sizes i{display:block;width:18px;height:22.5px;border:1.7px solid currentColor;border-radius:2px}
+#sizes button:first-child i{height:25px;width:13px;border-bottom-style:dashed}
+#sizes button:nth-child(3) i{height:24px;width:13.5px}
+#sizes button:last-child i{height:19px;width:19px}
+#sizeText{margin-top:9px;font-size:12px;color:var(--gray)}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:19px;cursor:pointer}
+.switch input{appearance:none;cursor:pointer;background:#d6d3cc;width:34px;height:20px;margin:0;border-radius:20px;display:grid;align-items:center;padding:3px}
+.switch input:after{content:"";width:14px;height:14px;background:white;border-radius:50%;box-shadow:0 1px 3px #19191738}
+.switch input:checked{background:#31715c}.switch input:checked:after{justify-self:end}
+details{margin-top:16px;border-top:1px solid var(--line)}
+summary{padding:14px 0 5px;cursor:pointer;font-weight:550}
+details label{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.field{width:135px;height:36px;text-align:right;font-variant-numeric:tabular-nums}
+.description{font-size:12px;color:var(--gray);line-height:1.7;margin-top:10px}
+footer{border-top:1px solid var(--line);padding:18px 26px 22px;margin-top:auto;background:#fcfbf8}
+.primary,#save,#copy{border:1px solid #dcd8cf;background:#fff;height:45px;border-radius:11px;font-weight:bold;padding:0 18px}
+.primary,#save{flex:1;color:white;background:#282622;border-color:#282622}
+.primary:hover,#save:hover{background:#464139;color:white}
+#status{margin:11px 0 0;color:var(--gray);font-size:12px;line-height:1.6;text-align:center}
+#sync{font-size:12px;color:#386554;margin-top:10px}
+#sync.failed{color:#a53d24}
+#fresh:disabled svg{animation:spin 1.3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#desk{margin-left:356px;min-height:100vh;background-color:var(--desk1,#c2ced7);background-image:radial-gradient(ellipse at 20% 65%,var(--desk2,#ded1c7),transparent 78%),linear-gradient(128deg,transparent 20%,var(--desk3,#b7bac0));background-attachment:fixed;display:grid;justify-items:center;align-content:start;position:relative}
+#desk:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#49392218 .7px, transparent .8px);background-size:4px 4px;pointer-events:none}
+#paper{display:block;width:min(100%,555px);position:relative;height:auto;cursor:zoom-out}
+#paper.fit{width:auto;max-height:99vh;max-width:100%;cursor:zoom-in}
+#zoom{position:fixed;right:20px;bottom:20px;border-radius:24px;background:#fffdf8eb;box-shadow:0 3px 8px #30241112;padding:9px 15px;font-size:13px;gap:6px}
+#loading{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;z-index:4;background:#f3f0e9;text-align:center;padding:24px}
+#loading h2{font-size:23px;margin-top:28px}
+#loading p{color:var(--gray);max-width:385px;line-height:1.9}
+#loading .row{margin:22px auto;justify-content:center;flex-wrap:wrap}
+#loading svg{width:78px;height:78px}
+#loading.busy svg{animation:pulse 1.7s infinite ease-in-out}
+@keyframes pulse{50%{transform:translateY(-7px)}}
+@media(prefers-reduced-motion: reduce){#loading.busy svg{animation:none}}
+dialog{width:min(1050px,96vw);max-height:88vh;border:none;border-radius:18px;padding:0;background:#fcfbf7;color:inherit}
+dialog::backdrop{background:#19181b80}
+dialog article{padding:0 24px 24px}
+dialog h2{font-size:20px;display:flex;align-items:center;justify-content:space-between;margin:0;padding:14px 0;background:#fcfbf7;position:sticky;top:0}
+h3{margin:24px 0 8px;font-size:16px}
+article p{font-size:14px;margin:8px 0;color:#515356;overflow-wrap:anywhere}
+.table{overflow-x:auto}
+table{font:13px/1.5 Menlo,Consolas,monospace;border-collapse:collapse;width:100%;white-space:nowrap}
+tr:hover{background:#edece8}
+td,th{padding:7px 10px;text-align:right;border-bottom:1px solid #23242d14}
+th{background:#f2f1ed}
+th:first-child,td:first-child{text-align:left}
+#close{font-size:24px}
+#mobileEdit{display:none}
+@media(max-width:760px){
+ #side{position:relative;width:100%;overflow:visible}
+ header{padding:14px 18px;gap:9px}header>svg{width:34px;height:34px}h1{font-size:18px}header small{display:none}
+ #panel{padding:0 17px 14px}#summary{padding:10px 0}
+ #mobileEdit{display:flex;color:var(--red);font-size:13px}
+ #settings:not(.open){display:none}
+ #desk{margin:0;min-height:calc(100svh - 117px);padding-bottom:88px;align-content:center}
+ footer{padding:10px 16px;position:fixed;bottom:0;left:0;right:0;box-shadow:0 -4px 15px #48412712}
+ #save,#copy{height:40px}
+ #status{margin-top:6px}
+ #zoom{display:none!important}
+ #side{z-index:2}
+ dialog article{padding:0 14px 20px}
+}
+</style>
+</head>
+<body>
+<section id="loading" class="busy" role="status">
+<svg id="mark" viewBox="0 0 80 80" aria-hidden="true">
+  <rect x="1" y="1" width="78" height="78" rx="19" fill="#d94725"/>
+  <path fill="#fff9ea" d="M16 15Q16 11 20 11H60Q64 11 64 15V69L58 64L52 69L46 64L40 69L34 64L28 69L22 64L16 69Z"/>
+  <path fill="#c83c1e" fill-rule="evenodd" d="M20 44L28.5 19H36.5L45 44H38L36.7 39H28.3L27 44ZM29.8 33.7H35.2L32.5 24.6ZM47 19H59V24H56.2V39H59V44H47V39H49.8V24H47Z"/>
+  <path stroke="#d94725" stroke-width="3.5" d="M22 50H58M22 57H42M49 57H58"/>
+</svg>
+<h2 id="notice">正在整理本机用量</h2>
+<p id="message">正在读取本地记录，首次扫描可能需要几十秒。<br>账单只在这台电脑上生成。</p>
+<div class="row" id="recovery" hidden><button id="retry" class="primary">重新扫描</button><button id="sample">查看样例</button></div>
+</section>
+<aside id="side" hidden>
+<header><div><h1>AI 消费小票</h1><small>AI USAGE RECEIPT</small></div><button id="fresh"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 9a7 7 0 1 0-2 6M17 4v5h-5"/></svg>重扫</button></header>
+<div id="panel">
+<div id="summary"><span id="source"></span><button id="details">核对明细 ↗</button><button id="mobileEdit" aria-expanded="false">样式与设置</button></div>
+<p id="sync" role="status" hidden></p>
+<div id="settings">
+<h2>统计周期</h2>
+<div class="row"><button id="recent">近 30 天</button><select id="month" aria-label="选择月份"><option value="" disabled>按自然月查看</option></select></div>
+<h2>小票样式</h2>
+<div id="looks">
+<button data-id="paper"><i>¥</i>热敏纸</button>
+<button data-id="mart"><i>¥</i>便利店</button>
+<button data-id="market"><i>¥</i>大超市</button>
+<button data-id="retro"><i>¥</i>复古票</button>
+</div>
+<h2>图片尺寸</h2>
+<div id="sizes">
+<button data-id="long"><b><i></i></b>长图</button>
+<button data-id="post"><b><i></i></b>4:5</button>
+<button data-id="story"><b><i></i></b>9:16</button>
+<button data-id="square"><b><i></i></b>1:1</button>
+</div>
+<p id="sizeText"></p>
+<label class="switch" id="extras">显示用量亮点<input id="extra" type="checkbox" checked></label>
+<details id="cost"><summary>订阅对比与汇率</summary>
+<label>本期订阅实付（元）<input id="paid" class="field" type="number" step="0.01" min="0" max="99999999" placeholder="可选"></label>
+<label>1 美元折合人民币<input id="fx" class="field" type="number" min="0.00000001" max="100" step="0.00000001" value="6.70595023"></label>
+<p class="description">默认采用 2026-12-18 汇率快照。请填写所选账期内的订阅实付，填写后会印在图片上。手填内容仅保留在当前页面。</p>
+</details>
+</div>
+</div>
+<footer><div class="row"><button id="save"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2v9m-4-4 4 4 4-4M2 12v4h14v-4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/></svg>保存 PNG</button><button id="copy">复制图片</button></div>
+<p id="status" role="status"></p></footer>
+</aside>
+<main id="desk"><canvas id="paper" role="img" hidden></canvas><button id="zoom" hidden>⤢　查看全票</button></main>
+<dialog id="audit" aria-labelledby="audit-title"><article>
+<h2><span id="audit-title">核对明细</span><button id="close" aria-label="关闭">×</button></h2>
+<div id="tables"></div>
+</article></dialog>
+<script>
+const embedded=/* scan */;
+const previous=/* previous */;
+const data={pricing:{},bills:{}};
+/* aggregate.js */
+/* paper.js */
+/* desktop.js */
+</script>
+</body>
+</html>

@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>AI 消费小票 · 离线样例（AI Usage Receipt Demo）</title>
+<meta name="description" content="AI 消费小票离线样例：用合成数据展示 Claude Code、Codex、Gemini CLI 等 AI 编程工具的 Token 用量、API 费用估算与四种小票样式，可导出 PNG。">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<meta property="og:title" content="AI 消费小票 · 离线样例（AI Usage Receipt Demo）">
+<meta property="og:description" content="用合成数据体验 AI 编程工具 Token 用量统计、API 费用估算与小票 PNG 导出。">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AI 消费小票","alternateName":"AI Usage Receipt","applicationCategory":"UtilitiesApplication","operatingSystem":"macOS 13+, Windows x64","description":"离线读取本机 AI 编程工具日志和数据库，统计 Token 用量并估算 API 费用，导出可分享的小票 PNG。","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://opensource.org/licenses/MIT","featureList":["AI usage tracking","Token usage breakdown","API cost estimation","Subscription comparison","PNG receipt export"]}
+</script>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--red:#c83f27;--ink:#272622;--gray:#736f68;--line:#e5e1da}
+body{margin:0;color:var(--ink);background:#fbfaf7;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{border:none;background:none;padding:0;display:flex;align-items:center;justify-content:center;gap:7px}
+button:hover{filter:brightness(.94);color:var(--red)}
+button:disabled{opacity:.5;cursor:wait}
+input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #cf5836;outline-offset:3px}
+[hidden]{display:none!important}
+#side{position:fixed;left:0;top:0;bottom:0;width:356px;z-index:1;background:#fcfbf8;overflow:auto;display:flex;flex-direction:column;box-shadow:2px 0 8px #4f453a0d}
+header{display:flex;align-items:center;padding:28px 26px 23px;gap:12px}
+header>svg{width:42px;height:42px;flex-shrink:0}
+h1{font-size:22px;font-weight:750;letter-spacing:1px;line-height:1.25}
+header small{font:10px Menlo,Consolas,monospace;letter-spacing:1.65px;color:var(--gray)}
+#fresh{margin-left:auto;font-size:13px;color:#58554e;border:1px solid var(--line);border-radius:9px;height:33px;padding:0 10px;background:white}
+#panel{padding:0 26px 18px}
+#summary{display:flex;align-items:center;justify-content:space-between;padding:15px 0;border-block:1px dashed #d8d2c9;color:var(--gray);font-size:13px}
+#summary>span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#4c8676;margin-right:7px;vertical-align:2px}
+#details{font-weight:550;color:var(--ink)}
+h2{font-size:14px;margin:20px 0 10px;font-weight:650}
+.row{display:flex;align-items:center;gap:8px}
+#recent,#month,.field{border:1px solid #ddd9d2;border-radius:10px;height:40px;min-width:0;padding:0 12px;background:white}
+#recent{flex:1;white-space:nowrap}#month{flex:1.5}
+.active,#recent.active,#month.active{border-color:var(--ink);background:#2d2b28;color:#fff}
+#looks,#sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+#looks button,#sizes button{flex-direction:column;font-size:12px;border:1px solid var(--line);border-radius:10px;padding:10px 0 7px;background:white;gap:6px;min-width:0;position:relative}
+#looks button[aria-pressed=true],#sizes button[aria-pressed=true]{background:#fff5ef;box-shadow:inset 0 0 0 .6px var(--red);color:var(--red);border-color:var(--red);font-weight:bold}
+#looks i{display:block;height:47px;width:35px;background:#f3efe4;color:#322e2b;font:bold normal 15px/32px Menlo,monospace;clip-path:polygon(0 0,100% 0,100% 100%,90% 93%,80% 100%,70% 93%,60% 100%,50% 93%,40% 100%,30% 93%,20% 100%,10% 93%,0 100%);position:relative}
+#looks i:before,#looks i:after{content:"";position:absolute;left:6px;right:6px;top:26px;height:2px;background:currentColor;opacity:.6}
+#looks i:after{top:32px;right:14px}
+#looks button[data-id=mart] i{background:linear-gradient(#12634e 11%,#d95528 11% 18%,#e2efde 18%);color:#124e40;line-height:36px}
+#looks button[data-id=market] i{background:#fee5a4;color:#b42e27;border-top:4px dotted;line-height:31px}
+#looks button[data-id=retro] i{background:#e2c18d;color:#993f27;box-shadow:inset 0 0 0 4px #f7e1b3,inset 0 0 0 5px currentColor}
+#sizes button{padding:10px 0 8px;gap:3px;font-size:13px}
+#sizes b{height:26px;display:grid;place-items:center}
+#sizes i{display:block;width:18px;height:22.5px;border:1.7px solid currentColor;border-radius:2px}
+#sizes button:first-child i{height:25px;width:13px;border-bottom-style:dashed}
+#sizes button:nth-child(3) i{height:24px;width:13.5px}
+#sizes button:last-child i{height:19px;width:19px}
+#sizeText{margin-top:9px;font-size:12px;color:var(--gray)}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:19px;cursor:pointer}
+.switch input{appearance:none;cursor:pointer;background:#d6d3cc;width:34px;height:20px;margin:0;border-radius:20px;display:grid;align-items:center;padding:3px}
+.switch input:after{content:"";width:14px;height:14px;background:white;border-radius:50%;box-shadow:0 1px 3px #19191738}
+.switch input:checked{background:#31715c}.switch input:checked:after{justify-self:end}
+details{margin-top:16px;border-top:1px solid var(--line)}
+summary{padding:14px 0 5px;cursor:pointer;font-weight:550}
+details label{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.field{width:135px;height:36px;text-align:right;font-variant-numeric:tabular-nums}
+.description{font-size:12px;color:var(--gray);line-height:1.7;margin-top:10px}
+footer{border-top:1px solid var(--line);padding:18px 26px 22px;margin-top:auto;background:#fcfbf8}
+.primary,#save,#copy{border:1px solid #dcd8cf;background:#fff;height:45px;border-radius:11px;font-weight:bold;padding:0 18px}
+.primary,#save{flex:1;color:white;background:#282622;border-color:#282622}
+.primary:hover,#save:hover{background:#464139;color:white}
+#status{margin:11px 0 0;color:var(--gray);font-size:12px;line-height:1.6;text-align:center}
+#sync{font-size:12px;color:#386554;margin-top:10px}
+#sync.failed{color:#a53d24}
+#fresh:disabled svg{animation:spin 1.3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#desk{margin-left:356px;min-height:100vh;background-color:var(--desk1,#c2ced7);background-image:radial-gradient(ellipse at 20% 65%,var(--desk2,#ded1c7),transparent 78%),linear-gradient(128deg,transparent 20%,var(--desk3,#b7bac0));background-attachment:fixed;display:grid;justify-items:center;align-content:start;position:relative}
+#desk:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#49392218 .7px, transparent .8px);background-size:4px 4px;pointer-events:none}
+#paper{display:block;width:min(100%,555px);position:relative;height:auto;cursor:zoom-out}
+#paper.fit{width:auto;max-height:99vh;max-width:100%;cursor:zoom-in}
+#zoom{position:fixed;right:20px;bottom:20px;border-radius:24px;background:#fffdf8eb;box-shadow:0 3px 8px #30241112;padding:9px 15px;font-size:13px;gap:6px}
+#loading{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;z-index:4;background:#f3f0e9;text-align:center;padding:24px}
+#loading h2{font-size:23px;margin-top:28px}
+#loading p{color:var(--gray);max-width:385px;line-height:1.9}
+#loading .row{margin:22px auto;justify-content:center;flex-wrap:wrap}
+#loading svg{width:78px;height:78px}
+#loading.busy svg{animation:pulse 1.7s infinite ease-in-out}
+@keyframes pulse{50%{transform:translateY(-7px)}}
+@media(prefers-reduced-motion: reduce){#loading.busy svg{animation:none}}
+dialog{width:min(1050px,96vw);max-height:88vh;border:none;border-radius:18px;padding:0;background:#fcfbf7;color:inherit}
+dialog::backdrop{background:#19181b80}
+dialog article{padding:0 24px 24px}
+dialog h2{font-size:20px;display:flex;align-items:center;justify-content:space-between;margin:0;padding:14px 0;background:#fcfbf7;position:sticky;top:0}
+h3{margin:24px 0 8px;font-size:16px}
+article p{font-size:14px;margin:8px 0;color:#515356;overflow-wrap:anywhere}
+.table{overflow-x:auto}
+table{font:13px/1.5 Menlo,Consolas,monospace;border-collapse:collapse;width:100%;white-space:nowrap}
+tr:hover{background:#edece8}
+td,th{padding:7px 10px;text-align:right;border-bottom:1px solid #23242d14}
+th{background:#f2f1ed}
+th:first-child,td:first-child{text-align:left}
+#close{font-size:24px}
+#mobileEdit{display:none}
+@media(max-width:760px){
+ #side{position:relative;width:100%;overflow:visible}
+ header{padding:14px 18px;gap:9px}header>svg{width:34px;height:34px}h1{font-size:18px}header small{display:none}
+ #panel{padding:0 17px 14px}#summary{padding:10px 0}
+ #mobileEdit{display:flex;color:var(--red);font-size:13px}
+ #settings:not(.open){display:none}
+ #desk{margin:0;min-height:calc(100svh - 117px);padding-bottom:88px;align-content:center}
+ footer{padding:10px 16px;position:fixed;bottom:0;left:0;right:0;box-shadow:0 -4px 15px #48412712}
+ #save,#copy{height:40px}
+ #status{margin-top:6px}
+ #zoom{display:none!important}
+ #side{z-index:2}
+ dialog article{padding:0 14px 20px}
+}
+</style>
+</head>
+<body>
+<section id="loading" class="busy" role="status">
+<svg id="mark" viewBox="0 0 80 80" aria-hidden="true">
+  <rect x="1" y="1" width="78" height="78" rx="19" fill="#d94725"/>
+  <path fill="#fff9ea" d="M16 15Q16 11 20 11H60Q64 11 64 15V69L58 64L52 69L46 64L40 69L34 64L28 69L22 64L16 69Z"/>
+  <path fill="#c83c1e" fill-rule="evenodd" d="M20 44L28.5 19H36.5L45 44H38L36.7 39H28.3L27 44ZM29.8 33.7H35.2L32.5 24.6ZM47 19H59V24H56.2V39H59V44H47V39H49.8V24H47Z"/>
+  <path stroke="#d94725" stroke-width="3.5" d="M22 50H58M22 57H42M49 57H58"/>
+</svg>
+<h2 id="notice">正在生成模拟账单</h2>
+<p id="message">只使用模拟数据，不读取本机记录。</p>
+<div class="row" id="recovery" hidden><button id="retry" class="primary">重新扫描</button><button id="sample">查看样例</button></div>
+</section>
+<aside id="side" hidden>
+<header><div><h1>AI 消费小票</h1><small>AI USAGE RECEIPT</small></div><button id="fresh"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 9a7 7 0 1 0-2 6M17 4v5h-5"/></svg>重扫</button></header>
+<div id="panel">
+<div id="summary"><span id="source"></span><button id="details">核对明细 ↗</button><button id="mobileEdit" aria-expanded="false">样式与设置</button></div>
+<p id="sync" role="status" hidden></p>
+<div id="settings">
+<h2>统计周期</h2>
+<div class="row"><button id="recent">近 30 天</button><select id="month" aria-label="选择月份"><option value="" disabled>按自然月查看</option></select></div>
+<h2>小票样式</h2>
+<div id="looks">
+<button data-id="paper"><i>¥</i>热敏纸</button>
+<button data-id="mart"><i>¥</i>便利店</button>
+<button data-id="market"><i>¥</i>大超市</button>
+<button data-id="retro"><i>¥</i>复古票</button>
+</div>
+<h2>图片尺寸</h2>
+<div id="sizes">
+<button data-id="long"><b><i></i></b>长图</button>
+<button data-id="post"><b><i></i></b>4:5</button>
+<button data-id="story"><b><i></i></b>9:16</button>
+<button data-id="square"><b><i></i></b>1:1</button>
+</div>
+<p id="sizeText"></p>
+<label class="switch" id="extras">显示用量亮点<input id="extra" type="checkbox" checked></label>
+<details id="cost"><summary>订阅对比与汇率</summary>
+<label>本期订阅实付（元）<input id="paid" class="field" type="number" step="0.01" min="0" max="99999999" placeholder="可选"></label>
+<label>1 美元折合人民币<input id="fx" class="field" type="number" min="0.00000001" max="100" step="0.00000001" value="6.70595023"></label>
+<p class="description">默认采用 2026-12-18 汇率快照。请填写所选账期内的订阅实付，填写后会印在图片上。手填内容仅保留在当前页面。</p>
+</details>
+</div>
+</div>
+<footer><div class="row"><button id="save"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2v9m-4-4 4 4 4-4M2 12v4h14v-4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/></svg>保存 PNG</button><button id="copy">复制图片</button></div>
+<p id="status" role="status"></p></footer>
+</aside>
+<main id="desk"><canvas id="paper" role="img" hidden></canvas><button id="zoom" hidden>⤢　查看全票</button></main>
+<dialog id="audit" aria-labelledby="audit-title"><article>
+<h2><span id="audit-title">核对明细</span><button id="close" aria-label="关闭">×</button></h2>
+<div id="tables"></div>
+</article></dialog>
+<script>
+const embedded=true;
+const previous=null;
+const data={pricing:{},bills:{}};
+"use strict";
+
+// The scanner has already selected and deduplicated usage, and assigned each
+// row a civil date in scan.zone. Never re-zone a date in the viewer's browser.
+function buildReport(scan, fx) {
+  const DAY = 86400000;
+  const USD = 1000000000000n;
+  const fields = ["input", "read", "write", "output"];
+  const iso = ms => new Date(ms).toISOString().slice(0, 10);
+  function midnight(date) {
+    const ms = Date.parse(date + "T00:00:00Z");
+    if (!Number.isFinite(ms) || iso(ms) !== date) throw new Error("用量日期无效");
+    return ms;
+  }
+  function count(n) {
+    if (!Number.isSafeInteger(n) || n < 0) throw new Error("用量计数无效或超出精度范围");
+    return n;
+  }
+
+  // Accept scientific notation from JSON. Convert each source amount once to
+  // picodollars. Convert to cents only after summing, including for averages.
+  function ratio(value) {
+    const m = /^(\d+)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(String(value));
+    if (!m || Math.abs(Number(m[3] || 0)) > 324) throw new Error("金额或汇率无效");
+    const units = BigInt(m[1] + (m[2] || ""));
+    const power = Number(m[3] || 0) - (m[2] || "").length;
+    return power > 0 ? [units * 10n ** BigInt(power), 1n] : [units, 10n ** BigInt(-power)];
+  }
+  const round = (n, d) => (n + d / 2n) / d;
+  const rate = fx == null ? null : ratio(fx);
+  if (rate && !rate[0]) throw new Error("汇率必须大于零");
+  function price(value) {
+    if (value == null) return null;
+    const [n, d] = ratio(value);
+    return round(n * USD, d);
+  }
+  function yuan(amount, divisor = 1) {
+    if (amount == null || !rate || !divisor) return null;
+    const cents = round(amount * rate[0] * 100n, USD * rate[1] * BigInt(divisor));
+    return String(cents / 100n) + "." + String(cents % 100n).padStart(2, "0");
+  }
+  function empty() {
+    return { input: 0, read: 0, write: 0, output: 0, total: 0, partial: 0, unpriced: 0, amount: null };
+  }
+  function add(sum, row) {
+    for (const k of fields) sum[k] += row[k];
+    sum.total = count(sum.total + row.total);
+    if (row.amount == null) sum.unpriced += row.total;
+    else {
+      if (row.partial) sum.partial += row.total;
+      sum.amount = (sum.amount ?? 0n) + row.amount;
+    }
+  }
+  function display({amount, ...values}) {
+    let usd = null;
+    if (amount != null) {
+      const fraction = String(amount % USD).padStart(12, "0").replace(/0+$/, "");
+      usd = String(amount / USD) + (fraction ? "." + fraction : "");
+    }
+    return { ...values, usd, cny: yuan(amount) };
+  }
+  function ranked(map, field) {
+    return [...map.entries()].sort(([a, x], [b, y]) => {
+      if (x.amount !== y.amount) return x.amount > y.amount ? -1 : 1;
+      return y.total - x.total || a.localeCompare(b, "en");
+    }).map(([name, {models, ...values}]) => {
+      const entry = { [field]: name, ...display(values) };
+      if (models) entry.models = ranked(models, "model");
+      return entry;
+    });
+  }
+
+  const today = scan.generated.slice(0, 10);
+  const end = midnight(today);
+  const months = new Set([today.slice(0, 7)]);
+  const byDate = new Map();
+  for (const r of scan.rows ?? []) {
+    if (midnight(r.date) > end) continue;
+    const total = count(fields.reduce((sum, k) => sum + count(r[k]), 0));
+    if (!byDate.has(r.date)) byDate.set(r.date, []);
+    byDate.get(r.date).push({ ...r, total, amount: price(r.usd) });
+    months.add(r.date.slice(0, 7));
+  }
+
+  function bill(start, stop) {
+    const days = [], sum = empty();
+    const known = new Map(), partlyPriced = new Map(), unknown = new Map(), volumes = new Map();
+    let active = 0, streak = 0, gaps = 0, peakTokens = 0, peakDay = null;
+    let nightMessages = scan.nights == null ? null : 0;
+    for (let ms = start; ms <= stop; ms += DAY) {
+      const day = iso(ms), daily = empty(), clients = new Map();
+      const rows = byDate.get(day) || [];
+      if (!rows.length) gaps++;
+      for (const row of rows) {
+        const {agent, model, source, total} = row;
+        if (!clients.has(agent)) clients.set(agent, {source, total: 0});
+        clients.get(agent).total += total;
+        if (!total) continue;
+        add(daily, row);
+        add(sum, row);
+        volumes.set(model, (volumes.get(model) || 0) + total);
+        // The same agent/model can have both priced and unpriced records.
+        const groups = row.amount == null ? unknown : row.partial ? partlyPriced : known;
+        if (!groups.has(agent)) groups.set(agent, {...empty(), models: new Map()});
+        const group = groups.get(agent);
+        if (!group.models.has(model)) group.models.set(model, empty());
+        add(group, row);
+        add(group.models.get(model), row);
+      }
+      if (nightMessages != null) nightMessages = count(nightMessages + count(scan.nights[day] ?? 0));
+      if (daily.total) {
+        active++;
+        streak++;
+      } else streak = 0;
+      if (daily.total > peakTokens) {
+        peakTokens = daily.total;
+        peakDay = day;
+      }
+      days.push({day, clients: Object.fromEntries(clients), ...display(daily)});
+    }
+    const topModel = [...volumes].sort(([a,x],[b,y]) => y - x || a.localeCompare(b, "en"))[0]?.[0] ?? null;
+    return {
+      first: iso(start), last: iso(stop), days, active, gaps,
+      streak: byDate.has(iso(stop)) ? streak : null,
+      average: yuan(sum.amount, active), peakDay, peakTokens, topModel, nightMessages,
+      partlyPriced: ranked(partlyPriced, "agent"), known: ranked(known, "agent"), unknown: ranked(unknown, "agent"), ...display(sum)
+    };
+  }
+
+  const bills = {"30d": bill(end - 29 * DAY, end)};
+  for (const month of [...months].sort().reverse()) {
+    const start = midnight(month + "-01");
+    const next = midnight(iso(start + 32 * DAY).slice(0, 7) + "-01");
+    bills[month] = bill(start, Math.min(next - DAY, end));
+  }
+  return { generated: scan.generated, zone: scan.zone, warnings: scan.warnings ?? [],
+    pricing: {fx: fx == null ? null : String(fx)}, bills };
+}
+
+if (typeof module !== "undefined" && module.exports) module.exports = { buildReport };
+
+"use strict";
+const $ = id => document.getElementById(id);
+const paper = $("paper");
+const money = (value, unit = "¥") => value == null ? "缺失" : unit + Number(value).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+const num = n => n == null ? "—" : n.toLocaleString("en-US");
+const names = {
+  codex:"Codex", claude:"Claude Code", workbuddy:"WorkBuddy", opencode:"OpenCode",
+  gemini:"Gemini CLI", codebuddy:"CodeBuddy", kimi:"Kimi Code", qwen:"Qwen Code",
+  zcode:"ZCode", dsh:"DSH", mimo:"MiMo"
+};
+const nameOf = id => Object.hasOwn(names,id) ? names[id] : id;
+let ink = "#272523", muted = "#68655e", red = "#b4412e";
+const design = {theme:"paper",format:"long",paid:null,extra:true};
+const themes={
+  paper:["#272523","#68655e","#b4412e","#faf7ef","#f5f1e8","#becad7","#e5d3c8","#b3b8be"],
+  mart:["#124e40","#3c6859","#d95629","#fefff6","#eef4e7","#82b8a5","#d8e2ca","#97b7a5"],
+  market:["#33333d","#62626e","#c13925","#fffdf3","#f8f4e2","#f1ba63","#ffe2a7","#dca475"],
+  retro:["#3b372e","#756143","#943b27","#f6e6bc","#ecdaa8","#b2a18d","#d4c2aa","#afa395"]
+};
+function setDesign(){
+  [ink,muted,red]=themes[design.theme];
+}
+function zoneLabel(){
+  return !data.zone || data.zone==="Asia/Shanghai" ? "上海" : data.zone;
+}
+function paidAmount(){
+  return design.paid==null ? null : Number(design.paid);
+}
+function comparison(b) {
+  const paid=paidAmount();
+  return money(paid)+(paid && b.cny!=null ? " · 估价为 "+(Number(b.cny)/paid).toFixed(1)+" 倍" : "");
+}
+const W = 560, scale = 2, L = 59, R = W-L, C = W/2, topEdge = 32, edge = 26;
+const mono = 'Menlo, "SFMono-Regular", Consolas, "Liberation Mono", monospace';
+const sans = '"PingFang SC", "Microsoft YaHei", sans-serif';
+const p = data.pricing;
+function amount(item) {
+  const value = p.fx ? item.cny : item.usd;
+  const symbol = p.fx ? "¥" : "$";
+  if (Number(item.usd)>0 && Number(value)<.005) return "<"+symbol+"0.01";
+  return money(value,symbol);
+}
+const dateText = s => s.replaceAll("-",".");
+const icons = {
+  codex:["011111110","110000011","101000001","100100001","101001101","110000011","011111110"],
+  claude:["001010010","101010100","011111011","111111110","001111111","011010010","100010100"],
+  workbuddy:["000111000","011111110","110000011","110101011","110000011","011111110","001101100"],
+  opencode:["011111110","110000011","110000011","110011111","110011111","110000011","011111110"],
+  gemini:["000010000","000111000","001111100","111111111","001111100","000111000","000010000"],
+  kimi:["110000110","110011000","110110000","111100000","110110000","110011000","110000110"],
+  qwen:["001111100","011000110","110000011","110000011","110011011","011001110","001111011"],
+  zcode:["111111110","000011100","000111000","001110000","011100000","111111110","000000000"],
+  codebuddy:["001101100","011000110","110000011","110000011","110000011","011000110","001101100"],
+  generic:["000111000","001111100","011101110","111000111","011101110","001111100","000111000"],
+  spark:["000010000","010010010","001111100","111111111","001111100","010010010","000010000"]
+};
+
+// The barcode encodes the two calendar dates, with no account or session ID.
+function barcode(ctx, digits, x, y, width) {
+  const patterns = ["00110","10001","01001","11000","00101","10100","01100","00011","10010","01010"];
+  let widths = [1,1,1,1];
+  for(let i=0; i<digits.length; i+=2){
+    const a = patterns[digits[i]], b = patterns[digits[i+1]];
+    for(let j=0;j<5;j++) widths.push(+a[j]+1,+b[j]+1);
+  }
+  widths.push(2,1,1);
+  const unit = width / widths.reduce((a,b)=>a+b);
+  ctx.fillStyle = ink;
+  widths.forEach((v,i) => {
+    if(i%2===0)ctx.fillRect(Math.round(x*2)/2,y,Math.round((x+v*unit)*2)/2-Math.round(x*2)/2,36);
+    x += v*unit;
+  });
+}
+
+function contents(ctx, b) {
+  let y = topEdge+51;
+  function text(value, x, cy, size=18, align="left", weight=400, color=ink, max=R-L, family=mono) {
+    ctx.save();
+    ctx.font = weight+" "+size+"px "+family+", "+sans;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(value),x,cy,max);
+    ctx.restore();
+  }
+  function center(s,size,weight=400,color=ink,face=mono) {
+    text(s,C,y,size,"center",weight,color,R-L,face);
+  }
+  function pair(left,right,size=18,weight=400,color=ink) {
+    text(left,L,y,size,"left",weight,color,184);
+    text(right,R,y,size,"right",weight,color,278);
+  }
+  function dash() {
+    ctx.save();
+    ctx.strokeStyle = "#969187";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([6,5]);
+    ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(R,y);ctx.stroke();
+    ctx.restore();
+  }
+  function modelText(value,x,width,size){
+    // Keep long provider-qualified model IDs legible on narrow paper.
+    const limit=Math.floor(width/(size*.55));
+    while(value.length>limit){
+      const split=Math.max(value.lastIndexOf("-",limit-1),value.lastIndexOf("/",limit-1));
+      const n=split>limit/2?split+1:limit;
+      text(value.slice(0,n),x,y,size,"left",400,ink,width);
+      value=value.slice(n);
+      y+=size+4;
+    }
+    text(value,x,y,size,"left",400,ink,width);
+  }
+  function pixel(key,x,cy,unit=2.6,color=ink){
+    ctx.fillStyle=color;
+    const bitmap=Object.hasOwn(icons,key)?icons[key]:icons.generic;
+    bitmap.forEach((line,i)=>[...line].forEach((bit,j)=>{
+      if(bit==="1")ctx.fillRect(x+unit*j,cy+unit*(i-3.5),unit+.15,unit+.15);
+    }));
+  }
+  heading(ctx,y);
+  y+=48;
+  pair("账期",dateText(b.first)+" – "+dateText(b.last),17);
+  y+=27;
+  pair("生成时间",dateText(data.generated)+"  "+zoneLabel(),17);
+  y+=25;dash();y+=29;
+  center("A P I  费 用 估 算"+(p.fx ? "" : " · USD"),17,500);
+  y+=52;
+  center(b.usd == null ? "暂无可计价记录" : amount(b),b.usd == null?36:65,800);
+  y+=46;
+  center((b.partial?"部分记录计价不完整":b.unpriced?"仅含已计价用量":"按记录折算")+" · 非实际支付",16,400,muted);
+  y+=27;dash();y+=28;
+
+  const metrics = [
+    [L,"left","活跃天数",b.gaps===b.days.length?"缺失":b.active+" / "+b.days.length+" 天"],
+    [C,"center","期内连续使用",b.streak==null?"缺失":b.streak+" 天"],
+    [R,"right","活跃日均",p.fx ? money(b.average) : b.usd==null?"缺失":money(Number(b.usd)/b.active,"$")]
+  ];
+  for(const [x,align,label,value] of metrics) {
+    text(label,x,y,16,align,400,muted);
+    text(value,x,y+28,21,align,700,ink,145);
+  }
+
+  y+=102;
+  const peak = Math.max(...b.days.map(day=>day.total));
+  const step = (R-L+4)/b.days.length;
+  b.days.forEach((d,i)=>{
+    const x = L+step*i, height = d.total ? Math.max(3,Math.round(d.total/peak*50)) : 2;
+    ctx.fillStyle = !d.total ? "#cdc7bb" : d.total===peak ? red : ink;
+    ctx.fillRect(x,y-height,step-4,height);
+  });
+  y+=18;
+  const caption = b.gaps ? "每日 Token · "+b.gaps+" 天缺记录" : "每日 Token";
+  center(caption,15,400,muted);
+  text(dateText(b.first).slice(5),L,y,15,"left",400,muted);
+  text(dateText(b.last).slice(5),R,y,15,"right",400,muted);
+  y+=26;dash();y+=28;
+  if(b.peakDay && design.extra){
+    pair("用量最高日",dateText(b.peakDay)+" · "+compact(b.peakTokens),17);
+    y+=29;pair("用量最多的模型",b.topModel,17);
+    if(b.nightMessages!=null){y+=29;pair("深夜记录",num(b.nightMessages)+" 条 · 00–05 时",17)}
+    y+=25;dash();y+=28;
+  }
+  if(paidAmount()!=null){
+    pair("本期订阅实付",money(paidAmount()),18,700);
+    y+=27;
+    center("手动录入"+(paidAmount()&&b.cny!=null ? " · 已计价部分约为实付的 "+(Number(b.cny)/paidAmount()).toFixed(1)+" 倍" : ""),15,400,muted);
+    y+=25;dash();y+=28;
+  }
+
+  for(const groups of [b.known,b.partlyPriced]) {
+    if(!groups.length)continue;
+    pair(groups===b.known?"工具 / 模型":"部分计价 · 仅列已知金额","估算金额 ("+(p.fx?"CNY":"USD")+")",16,400,muted);
+    for(const group of groups){
+      y+=37;
+      pixel(group.agent,L,y);
+      text(nameOf(group.agent),L+35,y,22,"left",700,ink,220);
+      text(amount(group),R,y,22,"right",700,ink,200);
+      group.models.forEach(m=>{
+        y+=30;
+        ctx.fillStyle=muted;
+        ctx.fillRect(L+11,y-2,4,4);
+        const value = amount(m);
+        const width = Math.min(170,value.length*11);
+        modelText(m.model,L+35,R-L-48-width,18);
+        text(value,R,y,18,"right",400,ink,170);
+      });
+      y+=6;
+    }
+    y+=22;dash();y+=28;
+  }
+  if(b.unknown.length) {
+    pair(b.partial?"完全未计价的记录":"未计价用量",num(b.unpriced)+" Token",18,700);
+    for(const group of b.unknown){
+      for(const model of group.models) {
+        y+=29;
+        const label=nameOf(group.agent)+" / "+model.model;
+        if(label.length>36) {
+          text(nameOf(group.agent),L,y,16,"left",500);
+          y+=24;
+          modelText(model.model,L+16,290,16);
+        } else {
+          text(label,L,y,16,"left",400,ink,310);
+        }
+        text(num(model.total),R,y,16,"right",400,ink,120);
+      }
+    }
+    y+=25;dash();y+=29;
+  }
+  pair("Token 总量",b.gaps===b.days.length ? "缺失" : num(b.total),21,700);
+  const fields = [
+    ["普通输入",b.input],["缓存读取",b.read],["缓存写入",b.write],["输出（含推理）",b.output]
+  ];
+  for(const [label,n] of fields) {
+    y+=29;
+    pair(label,b.total ? num(n) : "缺失");
+  }
+  y+=29;
+  const input = b.input+b.read+b.write;
+  pair("缓存命中率",input ? (b.read/input*100).toFixed(2)+"%" : "缺失");
+  y+=25;dash();y+=28;
+  if (b.usd != null) {
+    center("USD "+Number(b.usd).toFixed(4)+(p.fx?"  ×  "+p.fx+"  CNY/USD":" · 缺少人民币汇率"),16,500);
+    y+=25;
+    center((p.fx?(p.manual?"手动汇率":"汇率日期 "+dateText(p.fxDate))+" · ":"")+(data.demo?"模拟数据 · 仅供体验":"本机用量估算"),15,400,muted);
+  } else {
+    center(b.total ? "未找到可用价格" : "账期内暂无可用记录",16,400,muted);
+  }
+  y+=31;
+  const dates=(b.first+b.last).replaceAll("-","");
+  barcode(ctx,dates,C-116,y,232);
+  y+=53;
+  center(dates.slice(0,8)+"   "+dates.slice(8),14,500);
+  return y+36;
+}
+
+function compact(n){
+  if(n>=100000000)return (n/100000000).toFixed(2)+" 亿";
+  if(n>=10000)return (n/10000).toFixed(2)+" 万";
+  return num(n);
+}
+
+function heading(ctx,y){
+  ctx.save();
+  const theme=design.theme;
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  if(theme==="mart"){
+    ctx.fillStyle=ink;ctx.fillRect(L,y-27,R-L,54);
+    ctx.fillStyle=red;ctx.fillRect(L,y+27,R-L,5);
+    ctx.fillStyle="#fffdf3";
+  }else if(theme==="market"){
+    ctx.fillStyle=red;
+    for(let i=0;i<6;i++){
+      ctx.fillRect(L+i*9,y-21,4,42);ctx.fillRect(R-i*9-4,y-21,4,42);
+    }
+  }else if(theme==="retro"){
+    ctx.fillStyle=red;ctx.strokeStyle=red;ctx.lineWidth=1.5;
+    for(let inset of [0,4])ctx.strokeRect(L+inset,y-30+inset,R-L-2*inset,60-2*inset);
+  }else{
+    ctx.fillStyle=ink;
+    for(const x of [C-152,C+126])icons.spark.forEach((line,i)=>[...line].forEach((c,j)=>{
+      if(c==="1")ctx.fillRect(x+j*2.8,y+(i-3.5)*2.8,3,3);
+    }));
+  }
+  ctx.font='800 37px '+(theme==="retro"?'"Songti SC", SimSun, serif':sans);
+  ctx.fillText(data.demo?"样例 · AI 账单":"AI 消费小票",C,y,244);
+  ctx.restore();
+}
+
+function poster(ctx,b,h){
+  const square=h===540, tall=h===960;
+  function text(s,x,y,size=17,weight=500,color=ink,align="center",width=R-L){
+    ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";
+    ctx.font=weight+" "+size+"px "+mono+", "+sans;
+    ctx.fillText(s,x,y,width);
+  }
+  function row(label,value,y,size=18){
+    text(label,L,y,size,500,muted,"left",152);
+    text(value,R,y,size,700,ink,"right",280);
+  }
+  function line(y){
+    ctx.save();ctx.setLineDash([6,5]);ctx.strokeStyle=muted;ctx.globalAlpha=.65;
+    ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(R,y);ctx.stroke();ctx.restore();
+  }
+  heading(ctx,86);
+  text(dateText(b.first)+" — "+dateText(b.last),C,136,17,500,muted);
+  line(158);
+  text(b.cny!=null?"API 估价 · 非实际支付":"暂无可计价记录",C,187,17);
+  text(b.cny!=null?amount(b):"—",C,235,64,800);
+  text(b.partial?"部分记录缺价，未计价量无法精确拆分":"未计价 "+num(b.unpriced)+" Token",C,281,16,400,muted);
+  line(304);
+  row("Token 总量",num(b.total),336,21);
+  row("活跃天数",b.active+" / "+b.days.length+" 天",371);
+  row("期内连续使用",b.streak==null?"缺失":b.streak+" 天",404);
+  if(!square){
+    const step=(R-L+4)/b.days.length;
+    b.days.forEach((d,i)=>{
+      const n=d.total?Math.max(3,d.total/b.peakTokens*48):2;
+      ctx.fillStyle=!d.total?"#c8c5bd":d.total===b.peakTokens?red:ink;
+      ctx.fillRect(L+step*i,481-n,step-4,n);
+    });
+    if(design.extra && b.peakDay){
+      row("最高日",dateText(b.peakDay)+" · "+compact(b.peakTokens),511,17);
+      row("常用模型",b.topModel,542,17);
+      if(b.nightMessages!=null)row("深夜记录",num(b.nightMessages)+" 条 · 00–05 时",573,17);
+    }else{
+      row("普通输入",num(b.input),511,17);row("缓存读写",num(b.read+b.write),542,17);
+      row("输出",num(b.output),573,17);
+    }
+  }
+  if(tall){
+    line(604);
+    text("按用量排名  /  TOP 3",L,634,16,500,muted,"left");
+    const agents=new Map();
+    for(const g of [...b.known,...b.partlyPriced,...b.unknown])agents.set(g.agent,(agents.get(g.agent)??0)+g.total);
+    [...agents].sort((a,b)=>b[1]-a[1]).slice(0,3).forEach(([id,n],i)=>row(nameOf(id),num(n),672+i*38,20));
+    line(782);barcode(ctx,(b.first+b.last).replaceAll("-",""),C-116,805,232);
+  }
+  const hint=paidAmount()!=null?"订阅实付（手填） "+comparison(b):"1 USD = "+p.fx+" CNY · "+(p.manual?"手动汇率":dateText(p.fxDate));
+  text(hint,C,h-76,15,500,muted);
+}
+
+function paperPath(ctx,bottom) {
+  ctx.beginPath();
+  ctx.moveTo(edge,topEdge);ctx.lineTo(W-edge,topEdge);ctx.lineTo(W-edge,bottom);
+  const step=(W-2*edge)/42;
+  for(let i=0;i<42;i++){
+    ctx.lineTo(W-edge-step*(i+.5),bottom-6);
+    ctx.lineTo(W-edge-step*(i+1),bottom);
+  }
+  ctx.closePath();
+}
+
+function grain(ctx) {
+  const {width:w,height:h}=ctx.canvas;
+  const pixels=ctx.getImageData(0,0,w,h), a=pixels.data;
+  let seed=17847;
+  for(let k=0;k<a.length;k+=4){
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    const noise=seed>>>30 ? 0 : ((seed>>>27)&7)*2-7;
+    a[k]+=noise;a[k+1]+=noise;a[k+2]+=noise;
+  }
+  ctx.putImageData(pixels,0,0);
+}
+
+function paint(b) {
+  setDesign();
+  const theme=themes[design.theme];
+  const ctx=paper.getContext("2d");
+  const h=({square:540,post:675,story:960})[design.format];
+  const bottom=h?h-36:contents(ctx,b);
+  paper.width=(h?540:W)*scale;
+  paper.height=(h||bottom+42)*scale;
+  ctx.scale(scale,scale);
+  if(h)ctx.translate(-10,0);
+  paperPath(ctx,bottom);
+  ctx.save();
+  ctx.shadowColor="rgba(52,36,25,.22)";
+  ctx.shadowBlur=34;
+  ctx.shadowOffsetY=16;
+  ctx.fillStyle=theme[3];
+  ctx.fill();
+  ctx.restore();
+  const g=ctx.createLinearGradient(edge,0,W-edge,0);
+  g.addColorStop(0,theme[4]);g.addColorStop(.08,theme[3]);
+  g.addColorStop(.93,theme[3]);g.addColorStop(1,theme[4]);
+  ctx.fillStyle=g;ctx.fill();
+  if(h)poster(ctx,b,h);else contents(ctx,b);
+  grain(ctx);
+  paper.setAttribute("aria-label",b.first+" 至 "+b.last+"，"+num(b.total)+" Token，API 估算 "+amount(b)+"，核对明细中有文字数据。");
+}
+
+// Export the original bitmap on a full-height backdrop, independent of scroll and viewport.
+function imageData(){
+  const c=document.createElement("canvas");
+  c.width=paper.width;c.height=paper.height;
+  const ctx=c.getContext("2d");
+  const bg=ctx.createLinearGradient(0,0,c.width*.6,c.height);
+  const theme=themes[design.theme];
+  bg.addColorStop(0,theme[5]);bg.addColorStop(.44,theme[6]);bg.addColorStop(1,theme[7]);
+  ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);
+  const glow=ctx.createRadialGradient(0,c.height*.5,0,0,c.height*.5,c.width);
+  glow.addColorStop(0,"#f0d6bfac");glow.addColorStop(1,"#e9d8d000");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,c.width,c.height);
+  grain(ctx);
+  ctx.drawImage(paper,0,0);
+  return c.toDataURL("image/png");
+}
+
+function audit(b){
+  const body=$("tables");
+  body.replaceChildren();
+  function add(tag,content,parent=body) {
+    const el=document.createElement(tag);el.textContent=content;parent.append(el);return el;
+  }
+  function table(head,rows){
+    const wrap=add("div","");wrap.className="table";
+    const t=add("table","",wrap);
+    for(const [i,row] of [head,...rows].entries()){
+      const tr=add("tr","",t);
+      row.forEach(cell=>add(i?"td":"th",cell,tr));
+    }
+  }
+  add("p",b.first+" 至 "+b.last+" · "+zoneLabel()+" · "+data.generated+" 生成");
+  for(const warning of data.warnings)add("p",warning);
+  add("h3","计价与覆盖范围");
+  add("p",(data.demo?"样例共模拟 ":"本机共记录 ")+num(b.total)+" Token，完全未计价的记录共 "+num(b.unpriced)+" Token。已知部分合计 "+(b.usd==null?"缺失":"USD "+Number(b.usd).toFixed(6))+"，折合 "+money(b.cny)+"。这份估算不含订阅账单或付款记录。");
+  add("p",p.fx?p.fxSource+" · "+p.fxDate+" · 1 USD = "+p.fx+" CNY，所有账期统一使用此汇率。":"缺少人民币汇率，保留美元估算。");
+  if(b.partial)add("p","部分计价的记录共 "+num(b.partial)+" Token，无法精确拆分其中缺价的用量。金额只含已知部分。");
+  add("p",data.demo?"样例采用虚构的用量和演示费率，未读取本机日志。":"Tokscale 4.26.1 离线统计。采用引擎提供的正数美元费用，并核对内置价格表的模型名称。无对应型号、金额为零或缺价的用量单列。含缓存、长上下文分档等规则，手填订阅仅供比较。");
+  add("p","活跃日指有正用量的日期。连续天数从期末向前数到首个无用量或缺记录日，限本期。日均为已计价金额除以活跃天数。");
+  add("h3","按客户端和模型核对");
+  const rows=[];
+  for(const group of [...b.known,...b.partlyPriced,...b.unknown])for(const m of group.models){
+    rows.push([nameOf(group.agent)+" / "+m.model+(m.partial?"（部分计价）":""),...["input","read","write","output","total"].map(key=>num(m[key])),m.usd==null?"未计价":Number(m.usd).toFixed(8),m.cny??"—"]);
+  }
+  table(["客户端 / 模型","普通输入","缓存读","缓存写","输出","总量","USD","CNY"],rows);
+  add("p","缓存命中率按缓存读取量除以全部输入计算。普通输入已扣除缓存读取和写入，推理计入输出。");
+  add("h3","每日记录 · "+zoneLabel());
+  add("p",data.demo?"日期与深夜消息数均为模拟数据。":"深夜记录为当地时间 00:00 至 04:59 的消息数，不代表请求次数。跨午夜的用量沿用引擎的日期分组。");
+  table(["日期","总量","已知金额 CNY","工具"],b.days.map(d=>[d.day,d.total?num(d.total):"—",(d.cny??"—")+(d.partial?"（部分）":""),Object.keys(d.clients).map(nameOf).join("、")||"—"]));
+}
+
+const originalFX = $("fx").value;
+const nativeWindow = null;
+const formats = {long:"完整明细",post:"小红书图文",story:"抖音竖屏",square:"朋友圈方图"};
+const fees = new Map();
+let scanResult, period="30d";
+const mark = $("mark").cloneNode(true);
+mark.removeAttribute("id");
+document.querySelector("header").prepend(mark);
+
+function demoData(){
+  // Fixed synthetic workload, shared by the offline demo and README artwork.
+  // Prices below are illustrative USD per million tokens, never used for real scans.
+  const models=[
+    ["codex","gpt-5.4",950,[2.5,.25,0,15]],
+    ["codex","gpt-5.3-codex",430,[1.75,.175,0,14]],
+    ["claude","claude-sonnet-4-6",475,[3,.3,3.75,15]],
+    ["claude","claude-opus-4-6",165,[5,.5,6.25,25]],
+    ["workbuddy","deepseek-v4-pro",420,[1.32,.044,0,3.96]],
+    ["workbuddy","glm-5.3",235,[1.4,.26,0,4.4]],
+    ["opencode","minimax-m4",360,[.8,.05,0,3.1]],
+    ["opencode","deepseek-v4-flash",310,[.3,.006,0,1.2]],
+    ["opencode","local-model",85,null],
+    ["gemini","gemini-2.5-pro",108,[1.25,.125,0,10]],
+    ["gemini","gemini-2.5-flash",180,[.3,.03,0,2.5]],
+    ["codebuddy","hy3",305,[.132,.033,0,.528]],
+    ["kimi","kimi-k2.5",92,[.5,.15,0,2.5]],
+    ["qwen","qwen3-coder",64,[.3,.1,0,1]]
+  ];
+  const activity=[
+    1,6,9,5,12,4,0,2,6,11,4,7,9,0,2,6,8,5,
+    4,8,2,0,6,7,11,9,5,2,1,7,10,4,13,8,0,2,9,6,18,8,4,0,3,6,11,7,4,9
+  ];
+  const rows=[], nights={};
+  for(const [i,load] of activity.entries()){
+    if(!load)continue;
+    const date=new Date(Date.UTC(2026,10,1+i)).toISOString().slice(0,10);
+    nights[date]=i%3===0 ? (load*7+i)%24 : 0;
+    for(const [j,[agent,model,weight,rate]] of models.entries()){
+      if(j>0 && (i*13+j*11)%23 < j)continue;
+      const input=load*weight*(53+(i*31+j*17)%89);
+      const read=128*Math.floor(input*(3+(i+j)%9)/128);
+      const write=agent==="claude" ? Math.floor(input*.18) : 0;
+      const output=Math.floor(input*(9+(i*3+j)%17)/100);
+      const usd=rate ? (input*rate[0]+read*rate[1]+write*rate[2]+output*rate[3])/1e6 : null;
+      rows.push({date,agent,model,input,read,write,output,usd,source:"样例"});
+    }
+  }
+  return {rows,nights,zone:"Asia/Shanghai",generated:"2026-12-18 21:30",warnings:["样例中的用量和金额均为模拟数据，仅供演示。"]};
+}
+
+function start(report,demo=false){
+  const updating=!!scanResult && !data.demo && !demo;
+  const oldScroll=window.scrollY;
+  const edit=$("paid").value;
+  const editing=document.activeElement===$("paid");
+  scanResult=report;
+  data.demo=demo;
+  if(demo){period="30d";fees.clear()}
+  $("month").length=1;
+  rebuild();
+  for(const k of Object.keys(data.bills)){
+    if(k!=="30d")$("month").add(new Option(k.slice(0,4)+" 年 "+Number(k.slice(5))+" 月",k));
+  }
+  $("loading").hidden=true;
+  $("side").hidden=false;
+  $("paper").hidden=false;
+  $("zoom").hidden=false;
+  $("fresh").hidden=!!embedded;
+  const keep=Object.hasOwn(data.bills,period);
+  selectPeriod(keep?period:"30d");
+  if(updating && keep){
+    if(editing)$("paid").value=edit;
+    window.scrollTo(0,oldScroll);
+    if($("audit").open){
+      const top=$("audit").scrollTop;
+      fillAudit();
+      $("audit").scrollTop=top;
+    }
+  }
+}
+
+function rebuild(){
+  const field=$("fx");
+  const rate=field.validity.valid && Number(field.value)>0 ? field.value : p.fx||originalFX;
+  const report=buildReport(scanResult,rate);
+  Object.assign(p,{fx:rate,fxDate:"2026-12-18",manual:rate!==originalFX,fxSource:rate===originalFX?"内置汇率快照":"手动设置"});
+  Object.assign(data,report,{pricing:p});
+}
+
+function selectPeriod(key){
+  period=key;
+  $("recent").classList.toggle("active",period==="30d");
+  $("recent").setAttribute("aria-pressed",period==="30d");
+  $("month").classList.toggle("active",period!=="30d");
+  $("month").value=period==="30d"?"":period;
+  $("paid").value=fees.get(period)??"";
+  draw();
+}
+
+function draw(){
+  const b=data.bills[period];
+  design.paid=fees.get(period)??null;
+  const theme=themes[design.theme];
+  for(let n=1;n<=3;n++)$("desk").style.setProperty("--desk"+n,theme[n+4]);
+  $("extras").hidden=design.format==="square";
+  paint(b);
+  const agents=new Set([...b.known,...b.partlyPriced,...b.unknown].map(r=>r.agent)).size;
+  $("source").textContent=agents+" 个工具 · "+(data.demo?"模拟数据":b.active+" 天活跃");
+  $("sizeText").textContent=formats[design.format]+"  ·  "+paper.width+" × "+paper.height+" px";
+  $("status").textContent=data.demo?"样例数据 · 非个人用量":b.total?"仅在本机处理 · "+data.generated:"该账期没有可用记录，请切换月份";
+  $("save").disabled=$("copy").disabled=!b.total;
+  for(const id of ["looks","sizes"]){
+    const value=id==="looks"?design.theme:design.format;
+    for(const button of $(id).children)button.setAttribute("aria-pressed",button.dataset.id===value);
+  }
+  window.scrollTo(0,0);
+}
+function syncStatus(text,failed=false){
+  const note=$("sync");
+  note.hidden=!text;
+  note.textContent=text;
+  note.classList.toggle("failed",failed);
+}
+
+
+$("mobileEdit").onclick=()=>{
+  const open=$("settings").classList.toggle("open");
+  $("mobileEdit").setAttribute("aria-expanded",open);
+  $("mobileEdit").textContent=open?"收起设置":"样式与设置";
+};
+$("recent").onclick=()=>selectPeriod("30d");
+$("month").onchange=e=>selectPeriod(e.target.value);
+for(const btn of $("looks").children)btn.onclick=()=>{design.theme=btn.dataset.id;draw()};
+for(const btn of $("sizes").children)btn.onclick=()=>{design.format=btn.dataset.id;draw()};
+$("extra").onchange=e=>{design.extra=e.target.checked;draw()};
+$("paid").onchange=e=>{
+  const el=e.target;
+  if(!el.validity.valid){
+    el.value=fees.get(period)??"";
+    $("status").textContent="订阅金额应为非负数，最多两位小数";
+    return;
+  }
+  if(el.value==="")fees.delete(period);else fees.set(period,el.value);
+  draw();
+};
+$("fx").onchange=e=>{
+  const el=e.target;
+  if(!el.validity.valid || !el.value || Number(el.value)<=0){
+    el.value=p.fx;
+    $("status").textContent="汇率应大于 0 且不超过 100";
+    return;
+  }
+  el.value=Number(el.value).toFixed(8).replace(/0+$/,"").replace(/\.$/,"");
+  rebuild();
+  draw();
+};
+
+function fillAudit(){
+  audit(data.bills[period]);
+  if(data.demo)return;
+  const note=document.createElement("p");
+  note.textContent="本地离线价目表取自 2026-12-19 的 LiteLLM、models.dev 和 OpenRouter 公开目录。已排除无法在目录中找到准确名称的型号。";
+  $("tables").append(note);
+}
+$("details").onclick=()=>{
+  fillAudit();
+  $("audit").showModal();$("audit").scrollTop=0;
+};
+$("close").onclick=()=>$("audit").close();
+$("audit").onclick=e=>{if(e.target===$("audit"))$("audit").close()};
+$("zoom").onclick=paper.onclick=()=>{
+  if(innerWidth<=760)return;
+  $("zoom").textContent=paper.classList.toggle("fit")?"＋　放大查看":"⤢　查看全票";
+  window.scrollTo(0,0);
+};
+function photo(){
+  const uri=imageData();
+  if(!uri.startsWith("data:image/png"))throw new Error("图片过长，请选择其他尺寸");
+  return uri;
+}
+$("save").onclick=async()=>{
+  try{
+    const name=(data.demo?"样例-":"")+"AI消费小票-"+period+"-"+data.bills[period].last+"-"+design.format+".png";
+    const uri=photo();
+    if(nativeWindow){
+      const saved=await nativeWindow.postMessage({action:"save",name,png:uri.split(",")[1]});
+      $("status").textContent=saved?"已保存 PNG · "+paper.width+" × "+paper.height+" px":"已取消保存";
+      return;
+    }
+    const link=document.createElement("a");
+    link.href=uri;
+    link.download=name;
+    link.click();
+    $("status").textContent="已请求保存 · "+paper.width+" × "+paper.height+" px";
+  }catch(e){$("status").textContent=e.message}
+};
+$("copy").onclick=async()=>{
+  try{
+    const png=photo().split(",")[1];
+    if(nativeWindow){
+      await nativeWindow.postMessage({action:"copy",png});
+    }else{
+      const bytes=Uint8Array.from(atob(png),c=>c.charCodeAt(0));
+      await navigator.clipboard.write([new ClipboardItem({"image/png":new Blob([bytes],{type:"image/png"})})]);
+    }
+    $("status").textContent="图片已复制，可直接粘贴分享";
+  }catch(e){$("status").textContent=nativeWindow?e.message:"浏览器未允许复制，请点「保存 PNG」"}
+};
+start(demoData(),true);
+</script>
+</body>
+</html>

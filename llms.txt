@@ -1,0 +1,58 @@
+# AI 消费小票 (AI Usage Receipt)
+
+> AI 消费小票（AI Usage Receipt）是一个 MIT 开源的离线桌面应用，读取本机 AI 编程工具的日志和数据库，统计 Token 用量并估算 API 费用，导出可分享的小票 PNG。AI Usage Receipt is a free, open-source, local-first desktop app for macOS and Windows that turns AI coding tool usage into a shareable receipt.
+
+## Key facts
+
+- Name: AI 消费小票 / AI Usage Receipt
+- Type: Local-first desktop application (Go + AppKit/WebKit on macOS, WebView2 on Windows; optional local browser mode)
+- Platforms: macOS 13+ (Apple Silicon and Intel), Windows x64
+- Version: 1.2.0
+- Interface: Simplified Chinese. Tested on Intel Mac with macOS 15.8.3. Apple Silicon and Windows x64 builds have not been tested on hardware.
+- License: MIT (see LICENSE)
+- Data source: Local logs and databases read offline by the bundled Tokscale CLI 4.26.1
+- Supported tools: 27 local AI coding tools, including Claude Code, Codex, WorkBuddy, OpenCode, Gemini CLI, Kimi Code, CodeBuddy, Qwen Code, ZCode, Cline, Roo Code, Hermes, OpenClaw, Goose, Copilot, Droid, Kiro, Crush, Zed, Qoder and more (full list in `clients` in scan.go)
+- Billing periods: last 30 days, calendar month
+- Outputs: long receipt PNG, 4:5, 9:16 and 1:1 share images; personal HTML snapshot via --output
+- Pricing: bundled offline model price tables (LiteLLM, models.dev, OpenRouter snapshots, dated 2026-12-19) plus editable USD/CNY exchange rate (default snapshot 2026-12-18); unpriced usage is listed separately
+- Privacy: no account, no API key, no upload; macOS app opens no listening port, Windows and browser mode listen on 127.0.0.1 only
+
+## Frequently asked questions
+
+### What is AI 消费小票 (AI Usage Receipt)?
+
+An offline AI usage tracker and API cost estimator that scans local AI coding assistant logs and databases, aggregates token usage by billing period, estimates USD and CNY costs, and renders a receipt-style PNG in four themes.
+
+### Which AI coding tools are supported?
+
+It supports 27 tools through the bundled Tokscale CLI, including Claude Code, Codex, WorkBuddy, OpenCode, Gemini CLI, Kimi Code, CodeBuddy, Qwen Code, ZCode, Cline, Roo Code, Hermes, OpenClaw and Goose. The authoritative list is the `clients` constant in scan.go.
+
+### Does it upload usage data or conversations?
+
+No. Logs are processed locally. No account or API key is required, and usage summaries are cached in the OS cache directory without raw conversations, project paths, credentials or manually entered subscription amounts.
+
+### How are costs calculated?
+
+Only positive USD costs returned by the engine for recognized model IDs are counted, using the bundled offline price tables. Unpriced records are listed separately. Partial or mixed pricing contributes only known costs. The unpriced token count within those records is unknown. USD totals are converted to CNY with an editable exchange rate; the default is a 2026-12-18 snapshot.
+
+### Does it require Python, Go or extra tools?
+
+No. The packaged app bundles the Tokscale CLI engine; Python, Go and curl are only needed to build from source.
+
+### Where can I try it without installing?
+
+Open docs/demo.html in a browser. It uses synthetic data only and never scans the computer.
+
+### How do I build from source?
+
+Run `python3 scripts/package.py mac-arm64`, `mac-intel` or `windows-x64` from the repository root (requires Go 1.23+, Python 3.8+ and curl; macOS builds also need Xcode command line tools).
+
+## Links
+
+- README and full usage guide: README.md
+- Interactive offline demo: docs/demo.html
+- Source entry points: main.go, scan.go, cache.go, window_darwin.go, window_windows.go
+- Frontend aggregation and receipt rendering: web/aggregate.js, web/desktop.js, web/paper.js
+- Offline pricing tables: rates/
+- License: LICENSE
+- Third-party licenses: packaging/Tokscale-LICENSE.txt, packaging/Windows-LICENSES.txt
