@@ -28,11 +28,11 @@
 
 要统计自己的用量，请完整解压对应的应用包。如果拿到的是源码 ZIP，请先[构建应用](#从源码构建)。
 
-| 电脑 | 应用包 |
+| 电脑 | 直接下载最新版（ZIP） |
 | --- | --- |
-| Mac M 系列 | `AI-Receipt-macOS-AppleSilicon.zip` |
-| Intel Mac | `AI-Receipt-macOS-Intel.zip` |
-| Windows x64 | `AI-Receipt-Windows-x64.zip` |
+| Mac M 系列 | [下载 Apple 芯片版](https://github.com/wycoding/ai-usage-receipt/releases/latest/download/AI-Receipt-macOS-AppleSilicon.zip) |
+| Intel Mac | [下载 Intel 版](https://github.com/wycoding/ai-usage-receipt/releases/latest/download/AI-Receipt-macOS-Intel.zip) |
+| Windows x64 | [下载 Windows x64 版](https://github.com/wycoding/ai-usage-receipt/releases/latest/download/AI-Receipt-Windows-x64.zip) |
 
 1. **打开应用。** Mac 双击 `AI 消费小票.app`，Windows 双击 `AI 消费小票.exe` 并保留同目录的 `tokscale.exe`。两端默认都在独立窗口中打开。首次扫描可能需要几十秒，以后打开先显示上次账单，后台自动更新。
 2. **选账期。** 选择「近 30 天」或自然月。点击「核对明细」，查看各工具和模型的用量、每日汇总和未计价项。
