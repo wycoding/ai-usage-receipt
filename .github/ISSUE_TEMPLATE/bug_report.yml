@@ -1,0 +1,76 @@
+name: Bug 报告
+description: 报告安装、用量统计、估价或小票导出的问题
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **这条 Issue 的标题和内容会公开显示。** 请勿粘贴 API Key、令牌、完整日志、原始会话、账单、未打码截图或本地个人路径，也不要上传应用缓存。
+
+        可以使用模拟数据复现。需要补充线索时，只写脱敏后的简短文字。
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: 问题类型（选填）
+      options:
+        - 安装与启动
+        - 扫描与用量统计
+        - 估价与汇率
+        - 小票显示与导出
+        - 其他
+
+  - type: input
+    id: version
+    attributes:
+      label: 应用版本和来源
+      description: 填发布版本号和安装包型号，或源码构建所用的提交号。只在离线样例中出现时，填「离线样例」。版本号不清楚时，写「未知」并注明来源。
+      placeholder: 如 GitHub Releases v1.2.0（Apple 芯片版）
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: 操作系统、版本和芯片或架构
+      description: 如果问题出现在浏览器中，可注明浏览器名称和版本。
+      placeholder: 如 macOS 15.3（Apple M2）或 Windows 11 24H2（x64）
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 最小复现步骤
+      description: |
+        按顺序写下触发问题所需的操作。若能用[离线样例](https://github.com/wycoding/ai-usage-receipt/blob/main/docs/demo.html)复现，可以直接使用其中的模拟数据。
+      placeholder: |
+        示例（模拟数据）
+        1. 下载离线样例，用浏览器打开 demo.html。
+        2. 在「图片尺寸」里选择 4:5。
+        3. 点击「保存 PNG」。
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+      placeholder: 如下载一张 1080 × 1350 的 PNG 图片。
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 描述看到的现象或脱敏后的简短报错。若偶尔发生，可说明频率。
+      placeholder: 如点击后没有下载，也没有出现提示。
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: 脱敏线索（选填）
+      description: 若有助于定位，可补充受影响的工具名称，或用虚构数值说明差异。
+      placeholder: 如只有切换到某个工具时才出现。
