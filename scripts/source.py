@@ -9,6 +9,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 FILES = """
+.github/ISSUE_TEMPLATE/bug_report.yml
 .github/workflows/ci.yml .gitignore LICENSE README.md llms.txt go.mod main.go scan.go scan_test.go quiet_unix.go quiet_windows.go
 window_darwin.go window_darwin.m window_windows.go go.sum cache.go sources.go refresh.go refresh_test.go
 docs/demo.html docs/images/icon.svg docs/images/hero.jpg docs/images/preview.jpg docs/images/long.jpg
