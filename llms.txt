@@ -29,7 +29,7 @@ It supports 27 tools through the bundled Tokscale CLI, including Claude Code, Co
 
 ### Does it upload usage data or conversations?
 
-No. Logs are processed locally. No account or API key is required, and usage summaries are cached in the OS cache directory without raw conversations, project paths, credentials or manually entered subscription amounts.
+No. Logs are processed locally. No account or API key is required. The main branch stores usage summaries and a private Tokscale parser cache in AI-Usage-Receipt under the user cache directory. Parser files can contain source and workspace paths, session titles, identifiers and usage metadata. Keep them private. Clear both caches from the details panel. Manual payments stay in the current page.
 
 ### How are costs calculated?
 
@@ -51,7 +51,7 @@ Run `python3 scripts/package.py mac-arm64`, `mac-intel` or `windows-x64` from th
 
 - README and full usage guide: README.md
 - Interactive offline demo: docs/demo.html
-- Source entry points: main.go, scan.go, cache.go, window_darwin.go, window_windows.go
+- Source entry points: main.go, scan.go, sources.go, refresh.go, cache.go, window_darwin.go, window_windows.go
 - Frontend aggregation and receipt rendering: web/aggregate.js, web/desktop.js, web/paper.js
 - Offline pricing tables: rates/
 - License: LICENSE

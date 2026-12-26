@@ -149,3 +149,16 @@ test("partial prices retain known dollars without claiming full token coverage",
   assert.equal(bills["2024-03"].partial, 0);
   assert.equal(bills["2024-02"].cny, "1.40");
 });
+
+test("local month roll and exchange rate edits preserve historical usage", () => {
+  const rows=[row("2026-01-02"),row("2026-01-31"),row("2026-02-01",{usd:null})];
+  const before=buildReport(scan(rows,{generated:"2026-01-31 23:59"}),"7").bills;
+  const after=buildReport(scan(rows,{generated:"2026-02-01 00:00"}),"8").bills;
+  assert.equal(before["30d"].first,"2026-01-02");
+  assert.equal(after["30d"].first,"2026-01-03");
+  assert.equal(after["30d"].unpriced,100);
+  assert.equal(after["2026-02"].cny,null);
+  assert.equal(before["2026-01"].total,after["2026-01"].total);
+  assert.equal(before["2026-01"].cny,"1.40");
+  assert.equal(after["2026-01"].cny,"1.60");
+});

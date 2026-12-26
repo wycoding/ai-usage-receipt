@@ -123,13 +123,29 @@ function syncStatus(text,failed=false){
 }
 
 // BEGIN LIVE SCAN
-async function load(){
-  if($("fresh").disabled)return;
+const liveCache="/* liveCache */"==="true";
+let paused=false, timer;
+function schedule(){
+  clearTimeout(timer);
+  if(liveCache && !paused)timer=setTimeout(()=>load("poll",true),30000);
+}
+function busy(value){
+  for(const id of ["fresh","retry","clearCache","clearRecovery","doClear"])$(id).disabled=value;
+}
+async function request(action){
+  if(nativeWindow)return JSON.parse(await nativeWindow.postMessage({action}));
+  const response=await fetch(location.pathname,{method:"POST",headers:{"X-Receipt":action}});
+  if(!response.ok)throw new Error(await response.text());
+  return response.json();
+}
+async function load(action="check",quiet=false){
+  if($("fresh").disabled || $("confirmClear").open || (quiet && (paused || data.demo)))return;
+  paused=false;
   const updating=scanResult && !data.demo;
-  $("fresh").disabled=true;
+  busy(true);
   if(updating){
-    syncStatus("上次更新 "+data.generated+" · 后台更新中");
-  }else{
+    if(!quiet)syncStatus("上次更新 "+data.generated+" · 后台更新中");
+  }else if(!quiet){
     $("notice").textContent="正在整理本机用量";
     $("message").textContent="首次扫描可能需要几十秒。下次打开将优先显示本机保存的上次账单。";
     $("loading").classList.add("busy");
@@ -137,34 +153,29 @@ async function load(){
     $("recovery").hidden=true;
   }
   try{
-    let result=embedded;
-    if(!result && nativeWindow){
-      result=JSON.parse(await nativeWindow.postMessage({action:"scan"}));
-    }else if(!result){
-      const response=await fetch(location.pathname,{method:"POST",headers:{"X-Receipt":"scan"}});
-      if(!response.ok)throw new Error(await response.text());
-      result=await response.json();
-    }
+    const result=embedded || await request(action);
     if(!result.rows.length){
       if(updating){
-        syncStatus("未读到新记录，仍显示 "+data.generated+" 的账单。",true);
-        return;
+        $("audit").close();
+        $("side").hidden=$("paper").hidden=$("zoom").hidden=true;
+        $("loading").hidden=false;
+        scanResult=null;
       }
       $("notice").textContent="暂时没有找到用量";
       $("message").textContent="请确认这台电脑上留有 Codex、Claude Code、OpenCode 等工具的本地用量记录。仅使用网页聊天时，可能没有可统计的日志。";
     }else{
-      start(result);
+      if(!updating || JSON.stringify(scanResult)!==JSON.stringify(result))start(result);
       syncStatus("");
       return;
     }
   }catch(e){
     if(updating){
-      syncStatus("更新失败，仍显示 "+data.generated+" 的账单。可点击重扫。",true);
+      syncStatus("更新失败，仍显示 "+data.generated+" 的账单。"+(e instanceof TypeError?"请重新打开应用。":e.message || "可点击重扫。"),true);
       return;
     }
     $("notice").textContent="暂时无法生成账单";
     $("message").textContent=!nativeWindow && e instanceof TypeError?"本机扫描服务已停止或无法连接。请重新打开应用。":e.message;
-  }finally{$("fresh").disabled=false}
+  }finally{busy(false);schedule()}
   $("recovery").hidden=false;
   $("loading").classList.remove("busy");
   $("retry").hidden=!!embedded;
@@ -204,7 +215,29 @@ $("fx").onchange=e=>{
   draw();
 };
 // BEGIN LIVE SCAN
-$("fresh").onclick=$("retry").onclick=()=>load();
+$("fresh").onclick=$("retry").onclick=()=>load("scan");
+$("clearCache").hidden=$("clearRecovery").hidden=!liveCache;
+$("clearCache").onclick=$("clearRecovery").onclick=()=>{
+  clearTimeout(timer);
+  $("confirmClear").showModal();
+};
+$("cancelClear").onclick=()=>$("confirmClear").close();
+$("confirmClear").onclose=schedule;
+$("doClear").onclick=async()=>{
+  busy(true);
+  paused=true;
+  let message="缓存已清除。重扫或重开后会重新统计。", failed=false;
+  try{await request("clear")}
+  catch(e){failed=true;paused=false;message=e.message || "清除失败，请稍后重试。"}
+  finally{
+    $("confirmClear").close();
+    $("audit").close();
+    busy(false);
+    if(scanResult)syncStatus(message,failed);
+    else $("message").textContent=message;
+    schedule();
+  }
+};
 $("sample").onclick=()=>scanResult?start(scanResult,data.demo):start(demoData(),true);
 // END LIVE SCAN
 function fillAudit(){

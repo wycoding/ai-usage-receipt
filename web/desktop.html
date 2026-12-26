@@ -92,6 +92,10 @@ td,th{padding:7px 10px;text-align:right;border-bottom:1px solid #23242d14}
 th{background:#f2f1ed}
 th:first-child,td:first-child{text-align:left}
 #close{font-size:24px}
+#confirmClear{width:min(400px,94vw)}
+#confirmClear h2{font-size:18px}
+#confirmClear p{line-height:1.7}
+#confirmClear .row{margin-top:20px;justify-content:flex-end;gap:20px}
 #mobileEdit{display:none}
 @media(max-width:760px){
  #side{position:relative;width:100%;overflow:visible}
@@ -119,7 +123,7 @@ th:first-child,td:first-child{text-align:left}
 </svg>
 <h2 id="notice">正在整理本机用量</h2>
 <p id="message">正在读取本地记录，首次扫描可能需要几十秒。<br>账单只在这台电脑上生成。</p>
-<div class="row" id="recovery" hidden><button id="retry" class="primary">重新扫描</button><button id="sample">查看样例</button></div>
+<div class="row" id="recovery" hidden><button id="retry" class="primary">重新扫描</button><button id="sample">查看样例</button><button id="clearRecovery" hidden>清除缓存</button></div>
 </section>
 <aside id="side" hidden>
 <header><div><h1>AI 消费小票</h1><small>AI USAGE RECEIPT</small></div><button id="fresh"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 9a7 7 0 1 0-2 6M17 4v5h-5"/></svg>重扫</button></header>
@@ -159,6 +163,12 @@ th:first-child,td:first-child{text-align:left}
 <dialog id="audit" aria-labelledby="audit-title"><article>
 <h2><span id="audit-title">核对明细</span><button id="close" aria-label="关闭">×</button></h2>
 <div id="tables"></div>
+<button id="clearCache" class="description" hidden>清除小票的本机缓存…</button>
+</article></dialog>
+<dialog id="confirmClear" aria-labelledby="clear-title"><article>
+<h2 id="clear-title">清除小票的本机缓存？</h2>
+<p>仅删除本应用的解析缓存和历史账单快照。原始日志和导出的文件会保留。当前画面仍可导出，重扫或重新打开后会重建缓存。</p>
+<div class="row"><button id="cancelClear" autofocus>取消</button><button id="doClear" class="primary">清除缓存</button></div>
 </article></dialog>
 <script>
 const embedded=/* scan */;

@@ -32,7 +32,7 @@ func page(report *snapshot) string {
 }
 
 func livePage(bin, home string) string {
-	return renderPage(nil, previousReport(cachePath(bin, home)))
+	return strings.Replace(renderPage(nil, lastBill(bin, home)), "/* liveCache */", fmt.Sprint(cachePath(bin, home) != ""), 1)
 }
 
 func renderPage(report, previous *snapshot) string {
@@ -64,7 +64,8 @@ func appHandler(host, path, bin, home string) http.Handler {
 			fmt.Fprint(w, livePage(bin, home))
 			return
 		}
-		if r.Method != "POST" || r.Header.Get("Origin") != "http://"+host || r.Header.Get("X-Receipt") != "scan" {
+		action := r.Header.Get("X-Receipt")
+		if r.Method != "POST" || r.Header.Get("Origin") != "http://"+host || (action != "scan" && action != "check" && action != "poll" && action != "clear") {
 			http.Error(w, "拒绝访问", 403)
 			return
 		}
@@ -75,7 +76,7 @@ func appHandler(host, path, bin, home string) http.Handler {
 		defer lock.Unlock()
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
 		defer cancel()
-		data, err := refresh(ctx, bin, home)
+		data, err := refresh(ctx, bin, home, action)
 		if err != nil {
 			http.Error(w, err.Error(), 500)
 			return

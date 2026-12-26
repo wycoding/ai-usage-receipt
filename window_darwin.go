@@ -39,12 +39,12 @@ var (
 )
 
 //export receiptScan
-func receiptScan() *C.char {
+func receiptScan(action *C.char) *C.char {
 	scanLock.Lock()
 	defer scanLock.Unlock()
 	ctx, cancel := context.WithTimeout(windowContext, 5*time.Minute)
 	defer cancel()
-	report, err := refresh(ctx, scanBin, scanHome)
+	report, err := refresh(ctx, scanBin, scanHome, C.GoString(action))
 	if err != nil {
 		return C.CString(err.Error())
 	}
@@ -58,7 +58,7 @@ func receiptScan() *C.char {
 //export receiptQuit
 func receiptQuit() {
 	cancelWindow()
-	// Let the scanner reap Tokscale and clear its temporary cache before exit.
+	// Let the scanner reap Tokscale and release the cache lock before exit.
 	scanLock.Lock()
 	scanLock.Unlock()
 }

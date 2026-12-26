@@ -4,7 +4,7 @@
 #import <WebKit/WebKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
-extern char *receiptScan(void);
+extern char *receiptScan(const char *action);
 extern void receiptQuit(void);
 
 @interface ReceiptApp : NSObject <NSApplicationDelegate, WKScriptMessageHandlerWithReply, WKNavigationDelegate>
@@ -106,11 +106,11 @@ static NSMenu *makeMenu(NSString *name) {
     }
     NSDictionary *body = message.body;
     NSString *command = body[@"action"];
-    if ([@"scan" isEqual:command]) {
+    if ([@"scan" isEqual:command] || [@"check" isEqual:command] || [@"poll" isEqual:command] || [@"clear" isEqual:command]) {
         if (self.scanning) { reply(nil, @"正在扫描，请稍候"); return; }
         self.scanning = YES;
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-            char *bytes = receiptScan();
+            char *bytes = receiptScan(command.UTF8String);
             NSString *result = [NSString stringWithUTF8String:bytes];
             free(bytes);
             dispatch_async(dispatch_get_main_queue(), ^{

@@ -170,8 +170,8 @@ func engine() string {
 	return filepath.Join(filepath.Dir(exe), name)
 }
 
-func invoke(ctx context.Context, bin, cache, home, report string) ([]byte, string, error) {
-	args := []string{report, "--offline", "--no-spinner", "--client", clients}
+func invoke(ctx context.Context, bin, cache, home, report, selected string) ([]byte, string, error) {
+	args := []string{report, "--offline", "--no-spinner", "--client", selected}
 	if report == "hourly" {
 		args = append(args, "--json")
 	}
@@ -193,18 +193,37 @@ func scan(ctx context.Context, bin, home string) (*snapshot, error) {
 		return nil, errors.New("无法建立本机临时目录。")
 	}
 	defer os.RemoveAll(dir)
+	if err := prepareRates(dir); err != nil {
+		return nil, err
+	}
+	data, err := graph(ctx, bin, dir, home, clients)
+	if err != nil {
+		return nil, err
+	}
+	stamp(data, time.Now())
+	if len(data.Rows) > 0 {
+		data.Nights, err = hourly(ctx, bin, dir, home, clients)
+	}
+	return data, err
+}
+
+func prepareRates(dir string) error {
 	cache := filepath.Join(dir, "cache")
-	if os.Mkdir(cache, 0700) != nil {
-		return nil, errors.New("无法准备离线价目表。")
+	if os.MkdirAll(cache, 0700) != nil {
+		return errors.New("无法准备离线价目表。")
 	}
 	files, _ := tables.ReadDir("rates")
 	for _, file := range files {
 		contents, err := tables.ReadFile("rates/" + file.Name())
 		if err != nil || os.WriteFile(filepath.Join(cache, file.Name()), contents, 0600) != nil {
-			return nil, errors.New("无法加载离线价目表。")
+			return errors.New("无法加载离线价目表。")
 		}
 	}
-	raw, diag, err := invoke(ctx, bin, dir, home, "graph")
+	return nil
+}
+
+func graph(ctx context.Context, bin, dir, home, selected string) (*snapshot, error) {
+	raw, diag, err := invoke(ctx, bin, dir, home, "graph", selected)
 	if ctx.Err() != nil {
 		return nil, errors.New("扫描超时或已取消，请重新打开小票。")
 	}
@@ -219,19 +238,23 @@ func scan(ctx context.Context, bin, home string) (*snapshot, error) {
 		count, _ := strconv.Atoi(match[1])
 		data.Warnings = append(data.Warnings, fmt.Sprintf("有 %d 份 Codex 日志没有可用计数，未纳入统计。", count))
 	}
-	now := time.Now()
+	return data, nil
+}
+
+func stamp(data *snapshot, now time.Time) {
 	data.Generated = now.Format("2006-01-02 15:04")
 	data.Zone = now.Location().String()
 	if data.Zone == "Local" || data.Zone == "" {
 		data.Zone = now.Format("UTC-07:00")
 	}
-	if len(data.Rows) > 0 {
-		// Hourly is a separate view of the same usage; never add it to the graph.
-		hourCtx, cancel := context.WithTimeout(ctx, 50*time.Second)
-		defer cancel()
-		if hours, _, err := invoke(hourCtx, bin, dir, home, "hourly"); err == nil {
-			data.Nights = nightCounts(hours)
-		}
+}
+
+func hourly(ctx context.Context, bin, dir, home, selected string) (map[string]int64, error) {
+	// Hourly only supplies night message counts. Never add its usage to graph.
+	raw, _, err := invoke(ctx, bin, dir, home, "hourly", selected)
+	nights := nightCounts(raw)
+	if err != nil || nights == nil {
+		return nil, errors.New("无法核对分时统计，请稍后重试。")
 	}
-	return data, nil
+	return nights, nil
 }

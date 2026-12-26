@@ -188,6 +188,7 @@ def package(target):
             f"请先完整解压，再{launch}\n"
             f"{usage}"
             "第一次扫描需要一些时间。后续打开会先展示上次成功的本机用量汇总，后台更新期间可以导出。\n"
+            "打开期间每 30 秒检查变化。私有解析缓存可能含路径和会话标题，可在「核对明细」底部清除缓存。\n"
             "统计范围取决于电脑上保留的用量记录。API 折算金额仅供参考，实际扣款以账单为准。\n"
             "分享前请确认图片中显示的金额与用量。无需安装 Python、Go 或其他工具。\n\n"
             f"内含 Tokscale CLI {TOKSCALE}  https://github.com/junhoyeo/tokscale\n"
